@@ -1,0 +1,6 @@
+discord.py
+fastapi
+uvicorn[standard]
+jinja2
+httpx
+python-dotenv

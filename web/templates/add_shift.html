@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}إضافة شِفت{% endblock %}
+{% block content %}
+<h1>إضافة شِفت جديد</h1>
+<form id="shiftForm" class="card">
+  <input type="hidden" id="admin_id" name="admin_id" value="{{ user.id }}">
+<p>الإداري الحالي: <strong>{{ user.username }}</strong></p>
+  <div class="form-group two-col">
+    <div>
+      <label for="start">وقت البداية (ساعة:دقيقة)</label>
+      <input type="time" id="start" name="start" step="60" required>
+    </div>
+    <div>
+      <label for="end">وقت النهاية (ساعة:دقيقة)</label>
+      <input type="time" id="end" name="end" step="60" required>
+    </div>
+  </div>
+  <button type="submit" class="primary-btn"><i class="fa-solid fa-plus"></i> إضافة</button>
+  <p id="message" class="msg"></p>
+</form>
+
+<script>
+  const form = document.getElementById('shiftForm');
+  const msg  = document.getElementById('message');
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    msg.textContent = '... جارٍ الإرسال';
+    const data = {
+      start: form.start.value,
+      end: form.end.value
+    };
+    try {
+      const res = await fetch('/api/add_shift', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify(data)
+      });
+      const t = await res.text();
+      msg.textContent = res.ok ? '✅ تم إضافة الشِفت بنجاح' : '❌ '+t;
+      if(res.ok){ form.reset(); }
+    } catch(err){
+      msg.textContent = '❌ حدث خطأ';
+    }
+  });
+</script>
+{% endblock %}

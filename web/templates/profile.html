@@ -1,0 +1,20 @@
+<!doctype html>
+{% extends "base.html" %}
+{% block title %}البروفايل{% endblock %}
+{% block content %}
+<h1>معلومات البروفايل</h1>
+<div class="card" style="max-width:600px">
+  <div style="text-align:center">
+    <img src="{{ user|avatar(256) }}" alt="avatar" style="border-radius:50%;width:128px;height:128px">
+    <h2 style="margin:0">{{ user.username }}#{{ "%04d"|format(user.discriminator|int) }}</h2>
+  </div>
+  <table style="width:100%;margin-top:1rem">
+    <tr><th style="text-align:right">المعرف</th><td>{{ user.id }}</td></tr>
+    <tr><th style="text-align:right">الاسم</th><td>{{ user.global_name or user.username }}</td></tr>
+    <tr><th style="text-align:right">إنشاء الحساب</th><td>{{ user.created_at if user.created_at else "-" }}</td></tr>
+  </table>
+  <div style="text-align:center;margin-top:1rem">
+    <a href="/logout" class="primary-btn" style="background:#c0392b">تسجيل الخروج</a>
+  </div>
+</div>
+{% endblock %}

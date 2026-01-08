@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8">
+    <title>{% block title %}LEGEND Shift{% endblock %}</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- Google Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" integrity="sha512-1zc5afc5VY7tdHkJNNZBwbNG0Ax7Anxr1j7rwhhtjfiPgk41IrT9jp+1rssZCvGSqtEtFPd0PfrxGX2YeliYgA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<button class="toggle-btn"><i class="fas fa-bars"></i></button>
+
+<div class="settings" id="settings">
+    {% set user = request.session.get('user') %}
+    {% if user %}
+        <img src="{{ user|avatar(64) }}" alt="avatar" class="settings-icon" style="border-radius:50%">
+    {% else %}
+        <i class="fa-solid fa-gear settings-icon" style="font-size:24px;color:#fff"></i>
+    {% endif %}
+    <ul class="settings-menu">
+        <li><a href="/profile"><i class="fa-solid fa-user"></i> بروفايل</a></li>
+        <li><a href="/logout"><i class="fa-solid fa-right-from-bracket"></i> تسجيل الخروج</a></li>
+    </ul>
+</div>
+
+<div class="container">
+    <aside class="sidebar" id="sidebar">
+        <h2 class="logo"><i class="fa-solid fa-clock"></i> LEGEND-Shift</h2>
+        <nav>
+            <ul>
+                <li><a href="/" class="{% if request.url.path=='/' %}active{% endif %}"><i class="fa-solid fa-table-list"></i> جدول الشِّفتات</a></li>
+                <li><a href="/add-shift"><i class="fa-solid fa-plus"></i> إضافة شِفت</a></li>
+                <li><a href="/my-shifts" class="{% if request.url.path=='/my-shifts' %}active{% endif %}"><i class="fa-solid fa-user-clock"></i> شيفتي</a></li>
+                <li><a href="/admins"><i class="fa-solid fa-users-gear"></i> إدارة الإداريّين</a></li>
+                <li><a href="/reports"><i class="fa-solid fa-file-lines"></i> التقارير</a></li>
+            </ul>
+        </nav>
+    </aside>
+
+    <main class="content">
+        {% block content %}{% endblock %}
+    </main>
+</div>
+
+<script src="/static/js/site.js"></script>
+</body>
+</html>

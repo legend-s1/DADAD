@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}جدول الشِّفتات{% endblock %}
+{% block content %}
+<h1>جدول الشِّفتات القادمة</h1>
+{% if shifts %}
+<table>
+    <thead>
+        <tr>
+            <th>الإداري</th>
+            <th>البداية</th>
+            <th>النهاية</th>
+            <th>الحالة</th>
+            <th>إجراءات</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for s in shifts %}
+        <tr>
+            <td>{{ s["admin_name"] }}</td>
+            <td>{{ s["start"]|time12 }}</td>
+            <td>{{ s["end"]|time12 }}</td>
+            <td><span class="dot {{ s["status"] }}"></span></td>
+            <td>
+                <button class="icon edit" data-id="{{ s['id'] }}">✏️</button>
+                <button class="icon del"  data-id="{{ s['id'] }}">🗑️</button>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p>لا توجد شِفتات مسجلة.</p>
+{% endif %}
+{% endblock %}

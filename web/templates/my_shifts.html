@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}شيفتي{% endblock %}
+{% block content %}
+<h1>شِفاتي</h1>
+{% if shifts %}
+<table>
+  <thead>
+    <tr>
+      <th>#</th>
+      <th>البداية</th>
+      <th>النهاية</th>
+      <th>الحالة</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for s in shifts %}
+    <tr>
+      <td>{{ loop.index }}</td>
+      <td>{{ s["start"]|time12 }}</td>
+      <td>{{ s["end"]|time12 }}</td>
+      <td><span class="dot {{ s["status"] }}"></span></td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>لا توجد شِفتات مسجلة لك.</p>
+{% endif %}
+{% endblock %}
