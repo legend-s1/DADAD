@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة التحكم | FiveM Staff</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        discord: '{{ colors.discord }}',
+                        darkBg: '{{ colors.darkBg }}',
+                        surface: '{{ colors.surface }}',
+                        accent: '{{ colors.accent }}',
+                        success: '{{ colors.success }}',
+                        danger: '{{ colors.danger }}',
+                    },
+                    fontFamily: {
+                        cairo: ['Cairo', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body { font-family: 'Cairo', sans-serif; background-color: {{ colors.darkBg }}; color: #fff; overflow-x: hidden; }
+        .glass { background: {{ colors.surface }}B3; backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.08); }
+        .time-box-black { background-color: #0f172a; border-radius: 16px; border: 1px solid rgba(255,255,255,0.08); box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.6); }
+        .glow-line-green { box-shadow: 0 0 10px #22c55e, 0 0 5px #22c55e inset; }
+        .nav-item.active { background: linear-gradient(90deg, {{ colors.discord }}33 0%, transparent 100%); border-right: 3px solid {{ colors.discord }}; }
+    </style>
+</head>
+<body class="bg-darkBg min-h-screen flex">
+
+    <aside class="w-64 glass h-screen fixed right-0 top-0 z-50 flex flex-col transition-transform duration-300 transform lg:translate-x-0 translate-x-full" id="sidebar">
+        <div class="h-20 flex items-center justify-center border-b border-white/10">
+            <h1 class="text-xl font-bold tracking-wide">لوحة <span class="text-discord">الإدارة</span></h1>
+        </div>
+
+        <div class="p-6 text-center border-b border-white/10">
+            <div class="relative w-20 h-20 mx-auto mb-3">
+                <img id="sidebar-avatar" src="{{ user_avatar_url }}" onerror="this.src='https://cdn.discordapp.com/embed/avatars/0.png'" class="rounded-full w-full h-full border-4 border-surface shadow-xl object-cover">
+                <div class="absolute bottom-1 right-1 w-4 h-4 bg-gray-500 rounded-full border-2 border-surface" id="status-dot"></div>
+            </div>
+            <h3 class="font-bold text-lg" id="sidebar-name">{{ user.username }}</h3>
+            <span class="text-xs text-gray-400 bg-white/5 px-2 py-1 rounded-full border border-white/5" id="sidebar-rank">{{ user.role_name }}</span>
+        </div>
+
+        <nav class="flex-1 overflow-y-auto py-4 space-y-1">
+            <a href="#" class="nav-item active flex items-center gap-3 px-6 py-3 text-gray-300 hover:text-white">
+                <i class="fa-solid fa-gauge w-5 text-center"></i> <span>الرئيسية</span>
+            </a>
+            <a href="/shift" class="nav-item flex items-center gap-3 px-6 py-3 text-gray-300 hover:text-white">
+                <i class="fa-solid fa-user-clock w-5 text-center"></i> <span>شيفتي</span>
+            </a>
+            
+            {% if can_view_shifts %}
+            <a href="/all-shifts" class="nav-item flex items-center gap-3 px-6 py-3 text-gray-300 hover:text-white">
+                <i class="fa-regular fa-clock w-5 text-center"></i> <span>سجل الشفتات</span>
+            </a>
+            {% endif %}
+            
+             <a href="#" class="nav-item flex items-center gap-3 px-6 py-3 text-gray-300 hover:text-white">
+                <i class="fa-solid fa-users w-5 text-center"></i> <span>طاقم الإدارة</span>
+            </a>
+        </nav>
+
+        <div class="p-4 border-t border-white/10">
+            <button onclick="logout()" class="flex items-center gap-2 text-red-400 hover:text-red-300 w-full px-4 py-2 rounded-lg hover:bg-red-500/10 transition">
+                <i class="fa-solid fa-right-from-bracket"></i> <span>تسجيل الخروج</span>
+            </button>
+        </div>
+    </aside>
+
+    <main class="flex-1 lg:mr-64 p-4 lg:p-8 transition-all duration-300">
+        <header class="flex justify-between items-center mb-8">
+            <button onclick="toggleSidebar()" class="lg:hidden text-white p-2 glass rounded-lg"><i class="fa-solid fa-bars"></i></button>
+            <div class="hidden md:block">
+                <h2 class="text-2xl font-bold">مرحباً، <span class="text-discord" id="admin-name">{{ user.username }}</span>👋</h2>
+                 <p class="text-gray-400 text-sm">إليك ملخص نشاطك اليوم في السيرفر</p>
+            </div>
+             <div class="flex items-center gap-4">
+                <div class="glass px-4 py-2 rounded-lg flex items-center gap-3 border border-discord/20">
+                    <div class="text-right">
+                        <p class="text-sm font-bold" id="header-admin-name">{{ user.username }}</p>
+                        <p class="text-xs text-gray-400" id="header-admin-rank">{{ user.role_name }}</p>
+                    </div>
+                    <img id="header-admin-avatar" src="{{ user_avatar_url }}" onerror="this.src='https://cdn.discordapp.com/embed/avatars/0.png'" class="w-10 h-10 rounded-full border-2 border-discord object-cover">
+                </div>
+            </div>
+        </header>
+
+        <!-- === البطاقة الرئيسية (Shift Status) === -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+            <div class="lg:col-span-2 glass rounded-2xl p-6 relative overflow-hidden group">
+                <div class="absolute -right-20 -top-20 w-64 h-64 bg-discord/20 rounded-full blur-3xl pointer-events-none"></div>
+                
+                <!-- عنوان البطاقة -->
+                <div class="flex justify-between items-center mb-6 border-b border-white/5 pb-2">
+                    <h3 class="text-xl font-bold text-white">حالة الشفت</h3>
+                    <div id="shift-status-indicator" class="flex items-center gap-2 bg-white/5 px-3 py-1 rounded-full">
+                        <div class="w-2 h-2 rounded-full bg-gray-500"></div>
+                        <span class="text-xs text-gray-400">غير معروف</span>
+                    </div>
+                </div>
+
+                <!-- منطقة المحتوى الديناميكي -->
+                <div id="shift-content-area" class="w-full">
+                    <div class="flex flex-col items-center justify-center py-4">
+                        <i data-lucide="loader-2" class="w-8 h-8 text-discord animate-spin mb-2"></i>
+                        <span class="text-sm text-gray-400">جاري التحميل...</span>
+                    </div>
+                </div>
+
+                <!-- إحصائيات سريعة في الأسفل -->
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-8 pt-6 border-t border-white/10">
+                    <div class="text-center">
+                        <p class="text-xs text-gray-400">ساعات اليوم</p>
+                        <p class="font-bold text-lg" id="daily-hours">00:00</p>
+                    </div>
+                    <div class="text-center border-r border-white/10">
+                        <p class="text-xs text-gray-400">ساعات الأسبوع</p>
+                        <p class="font-bold text-lg text-discord" id="weekly-hours">00:00</p>
+                    </div>
+                    <div class="text-center border-r border-white/10">
+                        <p class="text-xs text-gray-400">مجموع الساعات</p>
+                        <p class="font-bold text-lg text-blue-400" id="total-hours">00:00</p>
+                    </div>
+                    <div class="text-center border-r border-white/10">
+                        <p class="text-xs text-gray-400">ترتيبي</p>
+                        <p class="font-bold text-lg text-purple-400" id="user-global-rank">-</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- بطاقة التعاميم -->
+            <div class="glass rounded-2xl p-6 flex flex-col">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="font-bold text-accent"><i class="fa-solid fa-bullhorn"></i> تعاميم</h3>
+                    <button onclick="openFullListModal('announcements')" class="text-[10px] bg-white/5 hover:bg-white/10 text-gray-300 px-2 py-1 rounded transition">عرض الكل</button>
+                </div>
+                 <div class="space-y-4 overflow-y-auto max-h-48 custom-scroll flex-1" id="announcements-list-preview">
+                    <!-- سيتم التعبئة بالجافاسكريبت -->
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- الرسم البياني -->
+            <div class="lg:col-span-2 glass rounded-2xl p-6 h-[500px] flex flex-col">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="font-bold text-sm">النشاط الأسبوعي</h3>
+                     <select id="chart-period" class="bg-surface border-none text-[10px] rounded-md px-2 py-1 text-gray-300 focus:ring-0" onchange="updateChart()">
+                        <option value="weekly">أسبوعي</option>
+                    </select>
+                </div>
+                <div class="flex-1 w-full min-h-0">
+                    <canvas id="activityChart"></canvas>
+                </div>
+            </div>
+
+            <!-- القوائم الجانبية -->
+            <div class="flex flex-col gap-6">
+                <!-- المتواجدون -->
+                <div class="glass rounded-2xl p-6 flex-1 flex flex-col min-h-[240px]">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="font-bold flex items-center gap-2 text-sm">
+                            <span>المتواجدون الآن</span>
+                            <span class="bg-green-500/10 text-green-400 px-2 rounded-md" id="online-count">0</span>
+                        </h3>
+                        <button onclick="openFullListModal('online')" class="text-[10px] bg-white/5 hover:bg-white/10 text-gray-300 px-2 py-1 rounded transition">عرض الكل</button>
+                    </div>
+                    <div class="space-y-3 overflow-y-auto flex-1 custom-scroll" id="online-users-list"></div>
+                </div>
+                
+                <!-- أفضل الإداريين -->
+                <div class="glass rounded-2xl p-6 flex-1 flex flex-col min-h-[240px]">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="font-bold flex items-center gap-2 text-sm">
+                            <i class="fa-solid fa-trophy text-yellow-500"></i>
+                            <span>أفضل الإداريين</span>
+                        </h3>
+                        <button onclick="openFullListModal('admins')" class="text-[10px] bg-white/5 hover:bg-white/10 text-gray-300 px-2 py-1 rounded transition">عرض الكل</button>
+                    </div>
+                    <div class="space-y-3 overflow-y-auto custom-scroll flex-1 pr-1" id="leaderboard-list"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- المودالات (Modals) -->
+        <div id="custom-modal" class="fixed inset-0 z-[100] hidden">
+            <div class="fixed inset-0 bg-black/60 backdrop-blur-sm transition-opacity opacity-0" id="modal-backdrop"></div>
+            <div class="fixed inset-0 z-10 overflow-y-auto flex items-center justify-center p-4">
+                <div class="relative bg-[#1e293b] text-right rounded-2xl shadow-2xl max-w-md w-full border border-white/10 transform scale-95 opacity-0 transition-all duration-300" id="modal-panel">
+                    <div class="p-6 text-center">
+                        <h3 class="text-lg font-bold text-white mb-2" id="modal-title">تنبيه</h3>
+                        <p class="text-sm text-gray-400" id="modal-message">رسالة التنبيه</p>
+                    </div>
+                    <div class="bg-[#0f172a]/50 px-4 py-3 flex gap-2 justify-center">
+                        <button id="modal-confirm-btn" class="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-500">نعم</button>
+                        <button onclick="closeModal()" class="bg-white/5 text-gray-300 px-4 py-2 rounded-lg hover:bg-white/10">إلغاء</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="list-modal" class="fixed inset-0 z-[100] hidden">
+            <div class="fixed inset-0 bg-black/80 backdrop-blur-md transition-opacity opacity-0" id="list-modal-backdrop" onclick="closeListModal()"></div>
+            <div class="fixed inset-0 z-10 overflow-y-auto flex items-center justify-center p-4 pointer-events-none">
+                <div class="relative bg-[#1e293b] w-full max-w-2xl rounded-3xl shadow-2xl border border-white/10 transform scale-95 opacity-0 transition-all duration-300 pointer-events-auto flex flex-col max-h-[85vh]" id="list-modal-panel">
+                    <div class="p-6 border-b border-white/10 flex justify-between items-center bg-[#0f172a]/50 rounded-t-3xl">
+                        <h3 class="text-xl font-bold text-white flex items-center gap-2" id="list-modal-title">القائمة الكاملة</h3>
+                        <button onclick="closeListModal()" class="w-8 h-8 rounded-full bg-white/5 hover:bg-red-500/20 hover:text-red-500 flex items-center justify-center transition">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                    <div class="p-6 overflow-y-auto custom-scroll" id="list-modal-content">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+<script>
+    // ==========================================
+    // 1. بيانات التعاميم (محاكاة)
+    // ==========================================
+    const announcementsData = [
+        { type: 'danger', title: 'منذ ساعتين • الإدارة العليا', content: 'يمنع التواجد في منطقة الكراج المركزي لغير الضرورة.' },
+        { type: 'info', title: 'أمس • مسؤول التوظيف', content: 'تم فتح باب التقديم لرتبة مساعد إداري.' },
+        { type: 'warning', title: 'قبل 3 أيام • إدارة السيرفر', content: 'سيتم عمل صيانة دورية يوم الجمعة الساعة 5 عصراً.' },
+    ];
+
+    // ==========================================
+    // 2. المتغيرات والتهيئة
+    // ==========================================
+    let dashboardData = {};
+    let activityChart = null;
+    let dashTimerInterval = null;
+
+    lucide.createIcons();
+
+    // ==========================================
+    // 3. دوال الشفت والاتصال
+    // ==========================================
+    async function executeShiftAction(endpoint) {
+        const btn = document.getElementById('dash-action-btn');
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = '<i data-lucide="loader-2" class="animate-spin w-4 h-4"></i> جاري التنفيذ...';
+            lucide.createIcons();
+        }
+
+        try {
+            const response = await fetch(endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' }
+            });
+            const data = await response.json();
+
+            if (data.error) {
+                showModal('تنبيه', data.error, null, true);
+            } else {
+                await loadDashboardData(); // تحديث البيانات فوراً
+            }
+        } catch (error) {
+            console.error('Error toggling shift:', error);
+            showModal('خطأ', 'حدث خطأ في الاتصال بالسيرفر', null, true);
+        } finally {
+            if (btn) btn.disabled = false;
+        }
+    }
+
+    function toggleShift(action) {
+        if (action === 'start') {
+            executeShiftAction('/api/shift/start');
+        } else if (action === 'end') {
+            showModal(
+                'إنهاء الشفت',
+                'هل أنت متأكد من رغبتك في إنهاء الشفت وحفظ الساعات؟',
+                () => { executeShiftAction('/api/shift/end'); },
+                true
+            );
+        }
+    }
+
+    // ===============================================
+    // 4. تحميل وتحديث البيانات
+    // ===============================================
+    async function loadDashboardData() {
+        try {
+            const response = await fetch('/api/dashboard-stats');
+            if (!response.ok) return;
+            dashboardData = await response.json();
+            
+            updateShiftDisplay();
+            updateStatistics();
+            updateOnlineUsers();
+            updateLeaderboard();
+            updateAdminInfo();
+            
+            if (!activityChart) drawChart();
+
+            // تشغيل عداد الثواني (Live Timer)
+            if (dashTimerInterval) clearInterval(dashTimerInterval);
+            dashTimerInterval = setInterval(updateLiveDashTimer, 1000);
+            updateLiveDashTimer();
+            
+        } catch (error) { console.error(error); }
+    }
+
+    // ===============================================
+    // 5. تحديث واجهة الشفت (Logic + UI)
+    // ===============================================
+    function updateShiftDisplay() {
+        const container = document.getElementById('shift-content-area');
+        const statusIndicator = document.getElementById('shift-status-indicator');
+        const statusDot = document.getElementById('status-dot'); // في السايدبار
+        const shift = dashboardData.current_shift; 
+
+        // 1. حالة: لا يوجد شيفت (أو منتهي/غير معروف)
+        if (!shift || (!shift.is_active && (shift.status === 'مكتمل' || shift.status === 'unknown'))) {
+            container.innerHTML = `
+                <div class="flex flex-col items-center justify-center py-10 text-center">
+                    <div class="w-16 h-16 bg-slate-800 rounded-full flex items-center justify-center mb-4 border border-slate-700 shadow-inner">
+                        <i data-lucide="power-off" class="w-8 h-8 text-gray-500"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-300 mb-2">أنت خارج الخدمة</h3>
+                    <p class="text-gray-500 text-sm mb-6 max-w-xs mx-auto">لم تقم ببدء شيفت اليوم. يمكنك البدء الآن أو جدولة شيفت جديد.</p>
+                    <button onclick="window.location.href='/shift'" class="px-8 py-3 bg-indigo-600 hover:bg-indigo-500 rounded-xl transition font-bold text-white shadow-lg shadow-indigo-500/20 flex items-center gap-2">
+                        <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                        الذهاب لصفحة الشفت
+                    </button>
+                </div>
+            `;
+            if(statusIndicator) statusIndicator.innerHTML = '<div class="w-2 h-2 rounded-full bg-gray-500"></div><span class="text-xs text-gray-400">خارج الخدمة</span>';
+            if(statusDot) statusDot.className = "absolute bottom-1 right-1 w-4 h-4 bg-gray-500 rounded-full border-2 border-surface";
+            lucide.createIcons();
+            return;
+        }
+
+        // 2. حالة: يوجد شيفت (نشط أو مجدول)
+        const statusInfo = calculateStatus(shift.start, shift.end, shift.status);
+        
+        // تحديث مؤشر الحالة العلوي
+        if(statusIndicator) {
+            let colorClass = shift.is_active ? 'bg-green-500' : (shift.status === 'مجدول' ? 'bg-indigo-500' : 'bg-gray-500');
+            // إذا كان متوقف مؤقتاً نغير اللون للأصفر
+            if (shift.status === 'متوقف موقتا' || shift.status.includes('متوقف')) {
+                colorClass = 'bg-yellow-500';
+            }
+
+            statusIndicator.innerHTML = `<div class="w-2 h-2 rounded-full ${colorClass} ${shift.is_active ? 'animate-pulse' : ''}"></div><span class="text-xs text-gray-300">${statusInfo.plainText}</span>`;
+        }
+        
+        // تحديث نقطة الحالة في السايدبار
+        if(statusDot) {
+             let dotColor = 'bg-gray-500';
+             if (shift.is_active) dotColor = 'bg-green-500 animate-pulse';
+             if (shift.status === 'متوقف موقتا' || shift.status.includes('متوقف')) dotColor = 'bg-yellow-500';
+             
+            statusDot.className = `absolute bottom-1 right-1 w-4 h-4 rounded-full border-2 border-surface ${dotColor}`;
+        }
+
+        // زر التحكم
+        let actionButton = '';
+        if (shift.is_active) {
+            actionButton = `
+            <button id="dash-action-btn" onclick="toggleShift('end')" class="w-full md:w-40 py-3 rounded-xl border border-red-500/20 bg-red-500/10 hover:bg-red-500/20 text-red-400 transition text-sm font-bold flex items-center justify-center gap-2 group">
+                <i data-lucide="power" class="w-4 h-4 group-hover:scale-110 transition-transform"></i> إيقاف الشفت
+            </button>`;
+        } else {
+            actionButton = `
+            <button id="dash-action-btn" onclick="toggleShift('start')" class="w-full md:w-40 py-3 rounded-xl border border-green-500/20 bg-green-500/10 hover:bg-green-500/20 text-green-400 transition text-sm font-bold flex items-center justify-center gap-2 group">
+                <i data-lucide="play" class="w-4 h-4 group-hover:scale-110 transition-transform"></i> بدء الشفت
+            </button>`;
+        }
+
+        container.innerHTML = `
+            <div class="flex flex-col md:flex-row items-center justify-between gap-6 w-full">
+                
+                <!-- (1) صندوق الوقت (وسط - يأخذ المساحة الأكبر) -->
+                <div class="flex-1 w-full order-2 md:order-1">
+                    <div class="time-box-black p-6 flex flex-col justify-center gap-4 relative overflow-hidden group">
+                        
+                        <div class="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000 pointer-events-none"></div>
+
+                        <div class="flex items-center justify-between w-full px-2 md:px-8">
+                            <!-- نهاية -->
+                            <div class="text-center">
+                                <span class="text-gray-500 text-[10px] font-bold uppercase tracking-wider block mb-1">نهاية</span>
+                                <span class="text-2xl md:text-4xl font-bold font-mono text-white tracking-widest">${formatTime(shift.end)}</span>
+                            </div>
+                            
+                            <!-- العداد الحي (في المنتصف) -->
+                            <div class="flex flex-col items-center min-w-[120px]">
+                                <span class="text-gray-500 text-[10px] font-bold uppercase tracking-wider block mb-1">وقت التواجد</span>
+                                <span id="dash-live-timer" class="font-mono text-2xl font-bold text-white tracking-widest drop-shadow-md">00:00:00</span>
+                            </div>
+
+                            <!-- بدء -->
+                            <div class="text-center">
+                                <span class="text-gray-500 text-[10px] font-bold uppercase tracking-wider block mb-1">بدء</span>
+                                <span class="text-2xl md:text-4xl font-bold font-mono text-white tracking-widest">${formatTime(shift.start)}</span>
+                            </div>
+                        </div>
+
+                        <!-- شريط التقدم -->
+                        <div class="w-full h-1.5 bg-slate-800/50 rounded-full mt-2 relative overflow-hidden">
+                            <div class="absolute top-0 right-0 h-full rounded-full transition-all duration-1000 ${statusInfo.barColor}" style="width: ${statusInfo.progress}%"></div>
+                        </div>
+                        
+                        <!-- نص الحالة -->
+                        <div class="flex justify-center mt-1">
+                            <span class="text-[10px] ${statusInfo.textColor} font-bold bg-black/50 px-3 py-1 rounded-full border border-white/5 shadow-sm">
+                                ${statusInfo.text}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- (2) زر التحكم (يمين) -->
+                <div class="order-1 md:order-2 w-full md:w-auto flex justify-center">
+                    ${actionButton}
+                </div>
+            </div>
+        `;
+        lucide.createIcons();
+    }
+
+    // دالة تحديث العداد الحي في الداشبورد
+    function updateLiveDashTimer() {
+        const shift = dashboardData.current_shift;
+        const el = document.getElementById('dash-live-timer');
+        
+        if (!el || !shift || !shift.is_active) {
+            if(el) el.innerText = "00:00:00";
+            return;
+        }
+
+        let totalSeconds = shift.shift_seconds || 0;
+        if (!shift.is_paused && shift.shift_start_time) {
+            const now = new Date();
+            const start = new Date(shift.shift_start_time);
+            const diff = Math.floor((now - start) / 1000);
+            if (diff > 0) totalSeconds += diff;
+        }
+
+        const h = Math.floor(totalSeconds / 3600).toString().padStart(2, '0');
+        const m = Math.floor((totalSeconds % 3600) / 60).toString().padStart(2, '0');
+        const s = Math.floor(totalSeconds % 60).toString().padStart(2, '0');
+        
+        el.innerText = `${h}:${m}:${s}`;
+        
+        // تلوين العداد
+        if(shift.is_paused) {
+            el.classList.remove('text-green-400');
+            el.classList.add('text-yellow-500');
+        } else {
+            el.classList.remove('text-yellow-500');
+            el.classList.add('text-green-400');
+        }
+    }
+
+    // ===============================================
+    // 6. المنطق الرياضي ( مطابق لملف shift.html )
+    // ===============================================
+    function calculateStatus(start, end, dbStatus) {
+        const now = new Date();
+        const currentMins = now.getHours() * 60 + now.getMinutes();
+        
+        const [sH, sM] = start.split(':').map(Number);
+        const [eH, eM] = end.split(':').map(Number);
+        
+        let startMins = sH * 60 + sM;
+        let endMins = eH * 60 + eM;
+        if (endMins < startMins) endMins += 24 * 60;
+        
+        let checkCurrent = currentMins;
+        if (currentMins < startMins && endMins >= 24 * 60) checkCurrent += 24 * 60;
+
+        // حالة التوقف المؤقت
+        if (dbStatus === 'متوقف موقتا' || dbStatus.includes('متوقف')) {
+            return {
+                progress: 100, 
+                barColor: 'bg-yellow-500/80 border-b-2 border-yellow-500 border-dashed', 
+                text: 'متوقف موقتاً',
+                textColor: 'text-yellow-500',
+                plainText: 'متوقف موقتا'
+            };
+        }
+
+        // حالة النشط
+        if (dbStatus === 'نشط' || dbStatus === 'active') {
+            const totalDuration = endMins - startMins;
+            const elapsed = checkCurrent - startMins;
+            let percent = (elapsed / totalDuration) * 100;
+            if(percent > 100) percent = 100; if(percent < 0) percent = 0;
+            return {
+                progress: percent,
+                barColor: 'bg-green-500 glow-line-green animate-pulse', 
+                text: `جاري الآن (${percent.toFixed(0)}%)`,
+                textColor: 'text-green-400',
+                plainText: 'نشط حالياً'
+            };
+        }
+        // حالة المجدول
+        if (dbStatus === 'مجدول') {
+            if (checkCurrent >= startMins) {
+                // متأخر
+                return { 
+                    progress: 100, 
+                    barColor: 'bg-yellow-500 animate-pulse border-b-2 border-yellow-600 border-dashed', 
+                    text: 'متأخر عن البدء', 
+                    textColor: 'text-yellow-500',
+                    plainText: 'متأخر' 
+                };
+            } else {
+                // انتظار
+                const minsLeft = startMins - checkCurrent;
+                let msg = `متبقي ${minsLeft} دقيقة`;
+                if(minsLeft > 60) msg = `متبقي ${(minsLeft/60).toFixed(1)} ساعة`;
+                
+                return { 
+                    progress: 100, 
+                    barColor: 'bg-indigo-500/30 border-b-2 border-indigo-500 border-dashed', 
+                    text: msg, 
+                    textColor: 'text-indigo-400',
+                    plainText: 'في الانتظار' 
+                };
+            }
+        }
+        // منتهي
+        return { 
+            progress: 100, 
+            barColor: 'bg-slate-700', 
+            text: 'منتهي', 
+            textColor: 'text-gray-500',
+            plainText: 'منتهي' 
+        };
+    }
+
+    function formatTime(timeStr) {
+        if (!timeStr || timeStr === "--:--") return "--:--";
+        const [hours, minutes] = timeStr.split(':');
+        let h = parseInt(hours);
+        const ampm = h >= 12 ? 'م' : 'ص';
+        h = h % 12; h = h ? h : 12;
+        return `${h}:${minutes.toString().padStart(2, '0')} ${ampm}`;
+    }
+
+    // ==========================================
+    // 7. دوال التحديث الأخرى
+    // ==========================================
+    function updateAdminInfo() {
+        if (!dashboardData.user_info) return;
+        const info = dashboardData.user_info;
+        const elements = { 'admin-name': info.username, 'header-admin-name': info.username, 'sidebar-name': info.username, 'header-admin-rank': info.rank, 'sidebar-rank': info.rank };
+        for (const [id, val] of Object.entries(elements)) { const el = document.getElementById(id); if (el) el.textContent = val || 'Unknown'; }
+        if (info.avatar_url) { ['sidebar-avatar', 'header-admin-avatar'].forEach(id => { const img = document.getElementById(id); if (img) img.src = info.avatar_url; }); }
+    }
+
+    function updateStatistics() {
+        if (!dashboardData) return;
+        const fmt = (n) => { const h = Math.floor(n || 0); const m = Math.round(((n || 0) - h) * 60); return `${h < 10 ? '0'+h : h}:${m < 10 ? '0'+m : m}`; };
+        document.getElementById('daily-hours').textContent = fmt(dashboardData.daily_hours);
+        document.getElementById('weekly-hours').textContent = fmt(dashboardData.weekly_hours);
+        document.getElementById('total-hours').textContent = fmt(dashboardData.total_hours);
+        document.getElementById('user-global-rank').textContent = dashboardData.user_global_rank || '-';
+    }
+
+    function updateOnlineUsers() {
+        const list = document.getElementById('online-users-list');
+        const users = dashboardData.online_users || [];
+        document.getElementById('online-count').textContent = users.length;
+        list.innerHTML = '';
+        if (users.length === 0) { list.innerHTML = '<p class="text-gray-400 text-xs text-center py-4">لا يوجد متواجدون</p>'; return; }
+        users.slice(0, 2).forEach(u => list.appendChild(createOnlineUserCard(u)));
+    }
+
+    function updateLeaderboard() {
+        const topAdmins = dashboardData.top_admins || [];
+        const container = document.getElementById('leaderboard-list');
+        container.innerHTML = '';
+        if (topAdmins.length === 0) { container.innerHTML = '<p class="text-gray-400 text-xs text-center py-10">لا توجد بيانات</p>'; return; }
+        topAdmins.slice(0, 3).forEach((admin, index) => container.appendChild(createLeaderboardCard(admin, index)));
+    }
+
+    // ==========================================
+    // 8. المساعدات (HTML Generators)
+    // ==========================================
+    function createOnlineUserCard(u) {
+        const div = document.createElement('div');
+        div.className = 'flex items-center justify-between p-3 hover:bg-white/5 rounded-xl transition border border-white/5 mb-2 list-item-anim';
+        let statusBadge = u.is_paused ? '<div class="absolute bottom-0 right-0 w-2.5 h-2.5 bg-yellow-500 rounded-full border-2 border-darkBg"></div>' : '<div class="absolute bottom-0 right-0 w-2.5 h-2.5 bg-green-500 rounded-full border-2 border-darkBg animate-pulse"></div>';
+        div.innerHTML = `
+            <div class="flex items-center gap-3">
+                <div class="relative"><img src="${u.avatar_url || 'https://cdn.discordapp.com/embed/avatars/0.png'}" class="w-10 h-10 rounded-full border-2 border-surface object-cover">${statusBadge}</div>
+                <div><p class="text-sm font-bold text-white leading-tight">${u.name}</p><p class="text-[10px] font-medium text-gray-400 bg-white/5 px-1.5 py-0.5 rounded mt-1 inline-block">${u.rank || 'Member'}</p></div>
+            </div>
+            <div class="text-left pl-1"><span class="font-mono text-sm font-bold text-discord bg-discord/10 px-2 py-1 rounded-lg">${u.is_paused ? 'موقوف' : 'متصل'}</span></div>
+        `;
+        return div;
+    }
+
+    function createLeaderboardCard(admin, index) {
+        const fmt = (n) => { const h = Math.floor(n || 0); const m = Math.round(((n || 0) - h) * 60); return `${h < 10 ? '0'+h : h}:${m < 10 ? '0'+m : m}`; };
+        const colors = ['text-yellow-400', 'text-gray-300', 'text-orange-400'];
+        const item = document.createElement('div');
+        item.className = 'flex items-center justify-between p-3 bg-surface/50 rounded-xl border border-white/5 mb-2 transition hover:bg-surface list-item-anim';
+        item.innerHTML = `
+            <div class="flex items-center gap-3"><div class="w-6 h-6 flex items-center justify-center font-bold ${index < 3 ? colors[index] : 'text-gray-500'}">${index+1}</div><img src="${admin.avatar_url}" class="w-8 h-8 rounded-full border border-white/10 object-cover"><p class="text-xs font-bold text-gray-200">${admin.name}</p></div>
+            <p class="font-mono text-sm font-bold text-discord">${fmt(admin.hours)}</p>
+        `;
+        return item;
+    }
+
+    function renderAnnouncementsPreview() {
+        const container = document.getElementById('announcements-list-preview');
+        container.innerHTML = '';
+        announcementsData.slice(0, 2).forEach(ann => {
+            const div = document.createElement('div');
+            const colors = { 'danger': 'border-red-500', 'info': 'border-blue-500', 'warning': 'border-yellow-500', 'success': 'border-green-500' };
+            div.className = `bg-surface p-3 rounded-lg border-r-4 ${colors[ann.type] || 'border-gray-500'} list-item-anim`;
+            div.innerHTML = `<p class="text-xs text-gray-400 mb-1">${ann.title}</p><p class="text-sm">${ann.content}</p>`;
+            container.appendChild(div);
+        });
+    }
+
+    // ==========================================
+    // 9. المودال والتشارت
+    // ==========================================
+    let onConfirmAction = null;
+    function showModal(title, message, actionCallback, isDanger = true) {
+        const modal = document.getElementById('custom-modal');
+        const backdrop = document.getElementById('modal-backdrop');
+        const panel = document.getElementById('modal-panel');
+        document.getElementById('modal-title').innerText = title;
+        document.getElementById('modal-message').innerText = message;
+        onConfirmAction = actionCallback;
+        const btn = document.getElementById('modal-confirm-btn');
+        btn.className = isDanger ? "bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-500" : "bg-discord px-4 py-2 rounded-lg hover:bg-indigo-500 text-white";
+        modal.classList.remove('hidden');
+        setTimeout(() => { backdrop.classList.remove('opacity-0'); panel.classList.remove('opacity-0', 'scale-95'); panel.classList.add('opacity-100', 'scale-100'); }, 10);
+    }
+    function closeModal() {
+        const modal = document.getElementById('custom-modal');
+        const backdrop = document.getElementById('modal-backdrop');
+        const panel = document.getElementById('modal-panel');
+        backdrop.classList.add('opacity-0'); panel.classList.remove('opacity-100', 'scale-100'); panel.classList.add('opacity-0', 'scale-95');
+        setTimeout(() => { modal.classList.add('hidden'); onConfirmAction = null; }, 300);
+    }
+    document.getElementById('modal-confirm-btn').addEventListener('click', function() { if (onConfirmAction) onConfirmAction(); closeModal(); });
+    function logout() { showModal('تسجيل الخروج', 'هل تريد المغادرة؟', () => window.location.href = '/logout', true); }
+    function toggleSidebar() { document.getElementById('sidebar').classList.toggle('translate-x-full'); }
+
+    // قوائم كاملة
+    function openFullListModal(type) {
+        const modal = document.getElementById('list-modal');
+        const backdrop = document.getElementById('list-modal-backdrop');
+        const panel = document.getElementById('list-modal-panel');
+        const content = document.getElementById('list-modal-content');
+        const titleEl = document.getElementById('list-modal-title');
+        content.innerHTML = '';
+
+        if (type === 'online') {
+            titleEl.innerHTML = '<i class="fa-solid fa-users text-green-400"></i> المتواجدون الآن';
+            const users = dashboardData.online_users || [];
+            if(users.length === 0) content.innerHTML = '<p class="text-center text-gray-400">لا يوجد متواجدون</p>';
+            const grid = document.createElement('div'); grid.className = "grid grid-cols-1 md:grid-cols-2 gap-4";
+            users.forEach(u => grid.appendChild(createOnlineUserCard(u)));
+            content.appendChild(grid);
+        } else if (type === 'admins') {
+            titleEl.innerHTML = '<i class="fa-solid fa-trophy text-yellow-400"></i> أفضل الإداريين';
+            const admins = dashboardData.top_admins || [];
+            if(admins.length === 0) content.innerHTML = '<p class="text-center text-gray-400">لا توجد بيانات</p>';
+            admins.forEach((admin, idx) => content.appendChild(createLeaderboardCard(admin, idx)));
+        } else if (type === 'announcements') {
+            titleEl.innerHTML = '<i class="fa-solid fa-bullhorn text-accent"></i> كل التعاميم';
+            announcementsData.forEach(ann => {
+                const wrapper = document.createElement('div'); wrapper.className = "mb-3";
+                const colors = { 'danger': 'border-red-500', 'info': 'border-blue-500', 'warning': 'border-yellow-500', 'success': 'border-green-500' };
+                const div = document.createElement('div'); div.className = `bg-surface p-3 rounded-lg border-r-4 ${colors[ann.type] || 'border-gray-500'}`;
+                div.innerHTML = `<p class="text-xs text-gray-400 mb-1">${ann.title}</p><p class="text-sm">${ann.content}</p>`;
+                wrapper.appendChild(div); content.appendChild(wrapper);
+            });
+        }
+        modal.classList.remove('hidden');
+        setTimeout(() => { backdrop.classList.remove('opacity-0'); panel.classList.remove('opacity-0', 'scale-95'); panel.classList.add('opacity-100', 'scale-100'); }, 10);
+    }
+    function closeListModal() {
+        const modal = document.getElementById('list-modal');
+        const backdrop = document.getElementById('list-modal-backdrop');
+        const panel = document.getElementById('list-modal-panel');
+        backdrop.classList.add('opacity-0'); panel.classList.remove('opacity-100', 'scale-100'); panel.classList.add('opacity-0', 'scale-95');
+        setTimeout(() => { modal.classList.add('hidden'); }, 300);
+    }
+
+    function drawChart() {
+        const ctx = document.getElementById('activityChart');
+        if (!ctx) return;
+        const data = dashboardData.weekly_activity || [];
+        const labels = data.length ? data.map(d => d.date) : ['السبت', 'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة'];
+        const values = data.length ? data.map(d => d.hours) : [0,0,0,0,0,0,0];
+        if (activityChart) activityChart.destroy();
+        activityChart = new Chart(ctx.getContext('2d'), {
+            type: 'line',
+            data: { labels: labels, datasets: [{ label: 'ساعات التواجد', data: values, borderColor: '#5865F2', backgroundColor: (context) => { const ctx = context.chart.ctx; const gradient = ctx.createLinearGradient(0, 0, 0, 400); gradient.addColorStop(0, 'rgba(88, 101, 242, 0.5)'); gradient.addColorStop(1, 'rgba(88, 101, 242, 0.0)'); return gradient; }, borderWidth: 3, fill: true, tension: 0.4, pointBackgroundColor: '#5865F2' }] },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.05)' } }, x: { grid: { display: false } } } }
+        });
+    }
+    function updateChart() { drawChart(); }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        renderAnnouncementsPreview();
+        loadDashboardData();
+        setInterval(() => loadDashboardData(), 5000); // تحديث كل 5 ثواني
+    });
+</script>
+</body>
+</html>

@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام إدارة الشفتات | FiveM Staff Panel</title>
+    
+    <!-- الخطوط العربية والأيقونات -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        discord: '#5865F2',
+                        discordDark: '#4752C4',
+                        darkBg: '#0f172a',
+                        neonPurple: '#8b5cf6',
+                    },
+                    fontFamily: {
+                        cairo: ['Cairo', 'sans-serif'],
+                    },
+                    animation: {
+                        'blob': 'blob 7s infinite',
+                        'float': 'float 6s ease-in-out infinite',
+                        'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'fade-in': 'fadeIn 0.3s ease-out forwards',
+                    },
+                    keyframes: {
+                        blob: {
+                            '0%': { transform: 'translate(0px, 0px) scale(1)' },
+                            '33%': { transform: 'translate(30px, -50px) scale(1.1)' },
+                            '66%': { transform: 'translate(-20px, 20px) scale(0.9)' },
+                            '100%': { transform: 'translate(0px, 0px) scale(1)' },
+                        },
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-20px)' },
+                        },
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #0f172a;
+            color: #fff;
+            overflow-x: hidden;
+        }
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .hover-glow:hover {
+            box-shadow: 0 0 20px rgba(139, 92, 246, 0.5);
+            transform: translateY(-5px);
+            border-color: rgba(139, 92, 246, 0.5);
+            transition: all 0.3s ease;
+        }
+        #particles-canvas {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -1; pointer-events: none;
+        }
+    </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col relative" onclick="closeDropdownOnClickOutside(event)">
+
+    <!-- الخلفية التفاعلية -->
+    <canvas id="particles-canvas"></canvas>
+
+    <!-- ========================================== -->
+    <!--  قائمة المستخدم (فوق يسار) - تظهر بعد الدخول -->
+    <!-- ========================================== -->
+    <div id="user-menu-container" class="hidden fixed top-6 left-6 z-[60]">
+        <div class="relative">
+            <!-- الزر الرئيسي -->
+            <button onclick="toggleUserDropdown(event)" class="group flex items-center gap-3 bg-slate-800/80 hover:bg-slate-700/90 backdrop-blur-md border border-white/10 pr-2 pl-4 py-1.5 rounded-full shadow-lg transition-all duration-300 hover:shadow-discord/20 cursor-pointer">
+                <!-- الاسم -->
+                <span id="user-display-name" class="font-bold text-sm text-gray-200 group-hover:text-white transition-colors">Admin User</span>
+                
+                <!-- الصورة والحالة -->
+                <div class="relative">
+                    <img id="user-avatar" src="" alt="User" class="w-10 h-10 rounded-full border-2 border-slate-700 group-hover:border-discord transition-colors object-cover">
+                    <!-- نقطة الحالة (أونلاين) -->
+                    <div class="absolute bottom-0 right-0 w-3 h-3 bg-green-500 rounded-full border-2 border-slate-800"></div>
+                </div>
+                
+                <!-- سهم صغير -->
+                <i class="fa-solid fa-chevron-down text-xs text-gray-500 mr-1 group-hover:text-white transition-colors"></i>
+            </button>
+
+            <!-- القائمة المنسدلة -->
+            <div id="user-dropdown-menu" class="hidden absolute top-14 left-0 w-48 bg-slate-800 border border-white/10 rounded-xl shadow-2xl overflow-hidden animate-fade-in origin-top-left">
+                <div class="px-4 py-3 border-b border-white/5">
+                    <p class="text-xs text-gray-400">مسجل الدخول كـ</p>
+                    <p id="user-dropdown-name" class="text-sm font-bold text-white truncate">Admin User</p>
+                </div>
+                
+                <div class="border-t border-white/5 my-1"></div>
+                
+                <button onclick="logout()" class="w-full text-right block px-4 py-2 text-sm text-red-400 hover:bg-red-500/10 hover:text-red-300 transition flex items-center gap-2">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                    تسجيل الخروج
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- الخلفية الملونة -->
+    <div class="fixed top-0 left-0 w-full h-full overflow-hidden -z-10 pointer-events-none">
+        <div class="absolute top-0 right-0 w-96 h-96 bg-purple-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob"></div>
+        <div class="absolute top-0 right-40 w-96 h-96 bg-blue-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob animation-delay-2000"></div>
+    </div>
+
+    <!-- الناف بار -->
+    <nav class="fixed w-full z-50 transition-all duration-300" id="navbar">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-20">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-gradient-to-br from-discord to-purple-600 rounded-lg flex items-center justify-center shadow-lg">
+                        <i class="fa-solid fa-server text-white text-lg"></i>
+                    </div>
+                    <span class="font-bold text-2xl tracking-wide bg-clip-text text-transparent bg-gradient-to-r from-white to-gray-400">
+                        سيرفر <span class="text-discord">FiveM</span>
+                    </span>
+                </div>
+                
+                <div class="hidden md:block">
+                    <div class="flex items-center space-x-4 space-x-reverse">
+                        <a href="#" class="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition">الرئيسية</a>
+                        <a href="#features" class="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition">المميزات</a>
+                        <a href="/dashboard" class="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition">لوحة التحكم</a>
+                    </div>
+                </div>
+
+                <!-- زر تسجيل الدخول (يختفي عند الدخول) -->
+                <div id="nav-login-container">
+                    <a href="/login" class="group relative inline-flex items-center justify-center px-6 py-2 text-sm font-bold text-white transition-all duration-200 bg-discord font-cairo rounded-full hover:bg-discordDark focus:outline-none shadow-[0_0_15px_rgba(88,101,242,0.5)] hover:shadow-[0_0_25px_rgba(88,101,242,0.7)] cursor-pointer">
+                        <i class="fa-brands fa-discord ml-2 text-lg group-hover:rotate-12 transition-transform"></i>
+                        <span>دخول الإدارة</span>
+                    </a>
+                </div>
+                
+                <!-- رسالة ترحيب (تظهر عند الدخول) -->
+                <div id="nav-welcome-msg" class="hidden">
+                   <span class="text-green-400 text-sm font-bold flex items-center gap-2 bg-green-500/10 px-3 py-1 rounded-full border border-green-500/20">
+                       <i class="fa-solid fa-circle-check"></i> متصل
+                   </span>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- الهيرو -->
+    <main class="flex-grow flex items-center justify-center pt-20 pb-10 px-4">
+        <div class="max-w-7xl w-full mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+            
+            <div class="text-right space-y-6 z-10">
+                <div class="inline-block px-4 py-1 rounded-full bg-slate-800 border border-slate-700 text-discord text-sm font-semibold mb-2 animate-pulse-slow">
+                    <i class="fa-solid fa-circle text-[10px] ml-2"></i> النظام يعمل بكفاءة 100%
+                </div>
+                <h1 class="text-5xl md:text-7xl font-extrabold leading-tight">
+                    تحكم كامل في <br>
+                    <span class="text-transparent bg-clip-text bg-gradient-to-r from-discord to-purple-500">شفتات إدارتك</span>
+                </h1>
+                <p class="text-gray-400 text-lg md:text-xl max-w-lg leading-relaxed">
+                    نظام متطور ومؤتمت بالكامل لإدارة وقت الفريق.
+                </p>
+                
+                <div class="flex flex-wrap gap-4 pt-4">
+                    <a id="hero-login-btn" href="/login" class="flex-1 md:flex-none px-8 py-4 bg-white text-slate-900 font-bold rounded-xl hover:bg-gray-100 transition shadow-[0_0_20px_rgba(255,255,255,0.3)] flex items-center justify-center gap-2 cursor-pointer">
+                        <i class="fa-brands fa-discord text-discord text-xl"></i>
+                        تسجيل الدخول
+                    </a>
+                    <button class="flex-1 md:flex-none px-8 py-4 glass-panel text-white font-bold rounded-xl hover:bg-white/10 transition flex items-center justify-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-book-open text-purple-400"></i>
+                        دليل الاستخدام
+                    </button>
+                </div>
+
+                <div class="flex items-center gap-6 pt-6 border-t border-gray-800 mt-8">
+                    <div>
+                        <p class="text-3xl font-bold text-white counter" data-target="150">0</p>
+                        <p class="text-sm text-gray-500">إداري نشط</p>
+                    </div>
+                    <div class="w-px h-10 bg-gray-800"></div>
+                    <div>
+                        <p class="text-3xl font-bold text-white counter" data-target="8500">0</p>
+                        <p class="text-sm text-gray-500">ساعة مسجلة</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- البطاقة التفاعلية -->
+            <div class="relative hidden lg:block perspective-1000">
+                <div class="absolute inset-0 bg-gradient-to-tr from-discord to-purple-600 rounded-3xl blur-2xl opacity-40 animate-pulse-slow"></div>
+                <div id="hero-card" class="relative glass-panel rounded-3xl p-6 transform transition-transform duration-100 animate-float border border-white/10">
+                    <div class="flex justify-between items-center mb-6 border-b border-white/5 pb-4">
+                        <div class="flex items-center gap-3">
+                            <div class="w-3 h-3 rounded-full bg-red-500"></div>
+                            <div class="w-3 h-3 rounded-full bg-yellow-500"></div>
+                            <div class="w-3 h-3 rounded-full bg-green-500"></div>
+                        </div>
+                        <div class="text-xs text-gray-400 font-mono">dashboard.exe</div>
+                    </div>
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between p-3 bg-slate-800/50 rounded-xl border border-white/5">
+                            <div class="flex items-center gap-3">
+                                <img src="" class="w-10 h-10 rounded-full">
+                                <div>
+                                    <div class="text-sm font-bold text-white">Ahmed Ali</div>
+                                    <div class="text-xs text-green-400">● متواجد في السيرفر</div>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-sm font-mono text-discord">04:23:12</div>
+                            </div>
+                        </div>
+                        <div class="h-24 w-full bg-slate-800/30 rounded-lg flex items-end gap-1 px-2 pb-2">
+                            <div class="w-1/6 bg-discord/30 h-10 rounded-t"></div>
+                            <div class="w-1/6 bg-discord h-20 rounded-t shadow-[0_0_10px_rgba(88,101,242,0.5)]"></div>
+                            <div class="w-1/6 bg-discord/60 h-12 rounded-t"></div>
+                            <div class="w-1/6 bg-discord/40 h-8 rounded-t"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- المميزات -->
+    <section id="features" class="py-20 bg-slate-900/50 backdrop-blur-sm relative">
+        <div class="max-w-7xl mx-auto px-4">
+            <div class="text-center mb-16">
+                <h2 class="text-3xl md:text-4xl font-bold mb-4">مميزات <span class="text-discord">لوحة التحكم</span></h2>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div class="glass-panel p-8 rounded-2xl hover-glow group cursor-pointer">
+                    <div class="w-14 h-14 bg-blue-500/10 rounded-xl flex items-center justify-center mb-6 group-hover:bg-blue-500 transition-colors">
+                        <i class="fa-solid fa-clock text-2xl text-blue-500 group-hover:text-white"></i>
+                    </div>
+                    <h3 class="text-xl font-bold mb-3">احتساب تلقائي</h3>
+                    <p class="text-gray-400 text-sm">حساب دقيق لساعات الدخول والخروج.</p>
+                </div>
+                <div class="glass-panel p-8 rounded-2xl hover-glow group cursor-pointer">
+                    <div class="w-14 h-14 bg-purple-500/10 rounded-xl flex items-center justify-center mb-6 group-hover:bg-purple-500 transition-colors">
+                        <i class="fa-solid fa-shield-halved text-2xl text-purple-500 group-hover:text-white"></i>
+                    </div>
+                    <h3 class="text-xl font-bold mb-3">أمان عالي</h3>
+                    <p class="text-gray-400 text-sm">تسجيل دخول محمي عبر Discord.</p>
+                </div>
+                <div class="glass-panel p-8 rounded-2xl hover-glow group cursor-pointer">
+                    <div class="w-14 h-14 bg-green-500/10 rounded-xl flex items-center justify-center mb-6 group-hover:bg-green-500 transition-colors">
+                        <i class="fa-solid fa-chart-pie text-2xl text-green-500 group-hover:text-white"></i>
+                    </div>
+                    <h3 class="text-xl font-bold mb-3">تقارير مفصلة</h3>
+                    <p class="text-gray-400 text-sm">إحصائيات فورية عن أداء الطاقم.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- الفوتر -->
+    <footer class="border-t border-gray-800 bg-slate-950 py-8 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 text-center">
+            <div class="text-gray-500 text-sm">
+                &copy; 2024 جميع الحقوق محفوظة لسيرفر <span class="text-white font-bold">FiveM</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- نافذة منبثقة للتحميل (Modal) -->
+    <div id="login-modal" class="fixed inset-0 z-[100] hidden items-center justify-center bg-black/80 backdrop-blur-sm">
+        <div class="glass-panel p-8 rounded-2xl text-center max-w-sm w-full mx-4 transform transition-all scale-95 opacity-0" id="modal-content">
+            <div class="w-16 h-16 bg-discord/20 rounded-full flex items-center justify-center mx-auto mb-4">
+                <i class="fa-brands fa-discord text-3xl text-discord animate-pulse"></i>
+            </div>
+            <h3 class="text-xl font-bold mb-2">جاري الاتصال بـ Discord</h3>
+            <p class="text-gray-400 text-sm mb-6">يرجى الانتظار، يتم التحقق من الصلاحيات...</p>
+            <div class="w-full bg-gray-700 h-2 rounded-full overflow-hidden">
+                <div class="bg-discord h-full w-1/3 animate-[pulse_1s_ease-in-out_infinite]" style="width: 100%"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 1. منطق الخروج والقوائم
+        function setLoggedInState(isLoggedIn) {
+            const userMenu = document.getElementById('user-menu-container');
+            const navLogin = document.getElementById('nav-login-container');
+            const navWelcome = document.getElementById('nav-welcome-msg');
+            const heroLoginBtn = document.getElementById('hero-login-btn');
+
+            if (isLoggedIn) {
+                // إظهار قائمة المستخدم فوق يسار
+                userMenu.classList.remove('hidden');
+                
+                // إخفاء زر الدخول في الناف بار والهيرو
+                navLogin.classList.add('hidden');
+                if(heroLoginBtn) heroLoginBtn.style.display = 'none';
+                
+                // إظهار رسالة ترحيب صغيرة في الناف بار
+                navWelcome.classList.remove('hidden');
+            } else {
+                // العكس عند تسجيل الخروج
+                userMenu.classList.add('hidden');
+                navLogin.classList.remove('hidden');
+                if(heroLoginBtn) heroLoginBtn.style.display = 'flex';
+                navWelcome.classList.add('hidden');
+            }
+        }
+
+        function logout() {
+            if(confirm("هل أنت متأكد من تسجيل الخروج؟")) {
+                window.location.href = '/logout';
+            }
+        }
+
+        function toggleUserDropdown(event) {
+            event.stopPropagation();
+            const menu = document.getElementById('user-dropdown-menu');
+            menu.classList.toggle('hidden');
+        }
+
+        function closeDropdownOnClickOutside(event) {
+            const menu = document.getElementById('user-dropdown-menu');
+            const button = event.target.closest('button[onclick="toggleUserDropdown(event)"]');
+            
+            if (!menu.classList.contains('hidden') && !button && !menu.contains(event.target)) {
+                menu.classList.add('hidden');
+            }
+        }
+
+        // تحديث حالة المستخدم عند تحميل الصفحة
+        async function checkUserStatus() {
+            try {
+                const response = await fetch('/api/user');
+                const data = await response.json();
+                if (data.user && data.is_admin) {
+                    updateUserDisplay(data.user);
+                    setLoggedInState(true);
+                } else {
+                    setLoggedInState(false);
+                }
+            } catch (e) {
+                console.log('User check failed:', e);
+                setLoggedInState(false);
+            }
+        }
+
+        function updateUserDisplay(user) {
+            const displayName = document.getElementById('user-display-name');
+            const dropdownName = document.getElementById('user-dropdown-name');
+            const avatar = document.getElementById('user-avatar');
+            
+            const name = user.username || user.global_name || user.email || 'Admin';
+            
+            if (displayName) displayName.textContent = name;
+            if (dropdownName) dropdownName.textContent = name;
+            
+            if (avatar && user.avatar && user.id) {
+                const ext = user.avatar.startsWith('a_') ? 'gif' : 'png';
+                avatar.src = `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.${ext}?size=64`;
+            }
+        }
+
+        // تشغيل الفحص عند تحميل الصفحة
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', checkUserStatus);
+        } else {
+            checkUserStatus();
+        }
+        
+        // فحص دوري كل 5 ثواني
+        setInterval(checkUserStatus, 5000);
+
+        // 2. نظام الجزيئات (Canvas)
+        const canvas = document.getElementById('particles-canvas');
+        const ctx = canvas.getContext('2d');
+        let particlesArray;
+        
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        class Particle {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.directionX = (Math.random() * 0.4) - 0.2;
+                this.directionY = (Math.random() * 0.4) - 0.2;
+                this.size = Math.random() * 2;
+                this.color = '#8b5cf6';
+            }
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2, false);
+                ctx.fillStyle = this.color;
+                ctx.globalAlpha = 0.5;
+                ctx.fill();
+            }
+            update() {
+                if (this.x > canvas.width || this.x < 0) this.directionX = -this.directionX;
+                if (this.y > canvas.height || this.y < 0) this.directionY = -this.directionY;
+                this.x += this.directionX;
+                this.y += this.directionY;
+                this.draw();
+            }
+        }
+
+        function initParticles() {
+            particlesArray = [];
+            let numberOfParticles = (canvas.height * canvas.width) / 15000;
+            for (let i = 0; i < numberOfParticles; i++) particlesArray.push(new Particle());
+        }
+
+        function animateParticles() {
+            requestAnimationFrame(animateParticles);
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            for (let i = 0; i < particlesArray.length; i++) particlesArray[i].update();
+            connectParticles();
+        }
+
+        function connectParticles() {
+            for (let a = 0; a < particlesArray.length; a++) {
+                for (let b = a; b < particlesArray.length; b++) {
+                    let distance = ((particlesArray[a].x - particlesArray[b].x) ** 2) + ((particlesArray[a].y - particlesArray[b].y) ** 2);
+                    if (distance < (canvas.width/7) * (canvas.height/7)) {
+                        ctx.strokeStyle = `rgba(139, 92, 246, ${1 - (distance / 20000)})`;
+                        ctx.lineWidth = 1;
+                        ctx.beginPath();
+                        ctx.moveTo(particlesArray[a].x, particlesArray[a].y);
+                        ctx.lineTo(particlesArray[b].x, particlesArray[b].y);
+                        ctx.stroke();
+                    }
+                }
+            }
+        }
+
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            initParticles();
+        });
+
+        initParticles();
+        animateParticles();
+
+        // 3. تأثيرات أخرى
+        const heroCard = document.getElementById('hero-card');
+        if(heroCard) {
+            document.addEventListener('mousemove', (e) => {
+                if(window.innerWidth < 1024) return;
+                const x = (window.innerWidth / 2 - e.pageX) / 25;
+                const y = (window.innerHeight / 2 - e.pageY) / 25;
+                heroCard.style.transform = `rotateY(${x}deg) rotateX(${y}deg)`;
+            });
+        }
+        
+        // عدادات الأرقام
+        const counters = document.querySelectorAll('.counter');
+        const speed = 200;
+        counters.forEach(counter => {
+            const updateCount = () => {
+                const target = +counter.getAttribute('data-target');
+                const count = +counter.innerText;
+                const inc = target / speed;
+                if (count < target) {
+                    counter.innerText = Math.ceil(count + inc);
+                    setTimeout(updateCount, 20);
+                } else counter.innerText = target;
+            };
+            setTimeout(updateCount, 1000);
+        });
+
+        window.addEventListener('scroll', () => {
+            const nav = document.getElementById('navbar');
+            if (window.scrollY > 50) nav.classList.add('bg-slate-900/90', 'backdrop-blur-md', 'shadow-lg');
+            else nav.classList.remove('bg-slate-900/90', 'backdrop-blur-md', 'shadow-lg');
+        });
+    </script>
+</body>
+</html>

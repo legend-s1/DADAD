@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>شيفتي | نظام التراكم</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { cairo: ['Cairo', 'sans-serif'] },
+                    colors: { primary: '#6366f1', secondary: '#8b5cf6', danger: '#ef4444' },
+                    animation: { 'slide-up': 'slideUp 0.6s ease-out forwards' },
+                    keyframes: {
+                        slideUp: { '0%': { transform: 'translateY(40px)', opacity: '0' }, '100%': { transform: 'translateY(0)', opacity: '1' } }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #020617;
+            background-image: radial-gradient(circle at 50% 0%, #1e1b4b 0%, #020617 60%);
+            min-height: 100vh;
+        }
+        .glass-panel { background: rgba(15, 23, 42, 0.7); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.05); }
+        .glass-input { background: rgba(2, 6, 23, 0.6); border: 1px solid rgba(255, 255, 255, 0.1); color: white; }
+        .glass-input:focus { border-color: #6366f1; outline: none; }
+        .shift-card-new { background: #0f172a; border: 1px solid #1e293b; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5); }
+        .time-box-black { background-color: #020617; border-radius: 16px; border: 1px solid rgba(255,255,255,0.08); box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.6); }
+        .glow-line-green { box-shadow: 0 0 10px #22c55e, 0 0 5px #22c55e inset; }
+        input[type="time"]::-webkit-calendar-picker-indicator { filter: invert(1); cursor: pointer; }
+    </style>
+</head>
+<body class="text-white overflow-x-hidden">
+
+    <div class="fixed inset-0 pointer-events-none z-0">
+        <div class="absolute top-[-10%] right-[-5%] w-[600px] h-[600px] bg-indigo-900/20 rounded-full blur-[120px]"></div>
+    </div>
+
+    <div class="relative z-10 container mx-auto px-4 py-8 max-w-6xl">
+        
+        <header class="flex flex-col md:flex-row justify-between items-center mb-12 animate-slide-up gap-6">
+            <div class="flex items-center gap-5">
+                <div class="p-3 bg-slate-800/50 rounded-2xl border border-white/10">
+                    <i data-lucide="shield-check" class="w-8 h-8 text-indigo-400"></i>
+                </div>
+                <div>
+                    <h1 class="text-3xl font-bold text-white">شيفتي</h1>
+                    <div class="flex items-center gap-2 mt-1">
+                        <span class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
+                        <p class="text-slate-400 text-xs">نظام الشيفتات المتسلسل (التراكمي)</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-3">
+                <a href="/" class="px-6 py-2.5 bg-slate-800 hover:bg-slate-700 rounded-xl transition border border-slate-700 text-slate-300 hover:text-white flex items-center gap-2 font-bold text-sm">
+                    <i data-lucide="home" class="w-4 h-4"></i>
+                    <span>الرئيسية</span>
+                </a>
+                <button onclick="openModal('create')" class="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-500 rounded-xl transition shadow-lg shadow-indigo-500/20 flex items-center gap-2 font-bold text-sm">
+                    <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                    <span>تسجيل شيفت مستهدف</span>
+                </button>
+            </div>
+        </header>
+
+        <div id="shiftsContainer" class="flex flex-col gap-6 animate-slide-up"></div>
+
+        <div id="emptyState" class="hidden flex-col items-center justify-center py-20 text-center animate-slide-up border-2 border-dashed border-slate-800 rounded-3xl">
+            <div class="w-16 h-16 bg-slate-900 rounded-full flex items-center justify-center mb-4 border border-slate-700">
+                <i data-lucide="clock" class="w-8 h-8 text-slate-500"></i>
+            </div>
+            <h3 class="text-xl font-bold text-slate-300 mb-2">لا يوجد شيفت نشط</h3>
+            <p class="text-slate-500 text-sm">سجل شيفت جديد لتحديد الساعات المطلوبة</p>
+        </div>
+    </div>
+
+    <!-- نافذة المودال -->
+    <div id="mainModal" class="fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-black/80 backdrop-blur-sm transition-opacity opacity-0" id="modalBackdrop"></div>
+        <div class="absolute inset-0 flex items-center justify-center p-4">
+            <div class="glass-panel w-full max-w-lg rounded-3xl shadow-2xl transform scale-95 opacity-0 transition-all duration-300 relative" id="modalContent">
+                <div class="p-6 border-b border-white/5 flex justify-between items-center">
+                    <h2 id="modalTitle" class="text-xl font-bold text-white">العنوان</h2>
+                    <button onclick="closeModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+                </div>
+                <div class="p-8">
+                    <form id="actionForm" onsubmit="handleFormSubmit(event)">
+                        <input type="hidden" id="actionType">
+                        <input type="hidden" id="targetId">
+                        <div id="createFields" class="hidden space-y-5">
+                            <div><label class="text-xs text-slate-400 block mb-2">اسم الأدمن</label><input type="text" id="adminName" class="glass-input w-full px-4 py-3 rounded-xl text-sm" placeholder="الاسم" value="{{ user.username }}"></div>
+                            <div class="bg-indigo-500/10 p-3 rounded-lg border border-indigo-500/20 mb-2">
+                                <p class="text-xs text-indigo-300">حدد الوقت المستهدف (مثلاً من 3م إلى 5م يعني المطلوب ساعتين عمل).</p>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div><label class="text-xs text-slate-400 block mb-2">وقت البدء المستهدف</label><input type="time" id="startTime" class="glass-input w-full px-4 py-3 rounded-xl text-center font-mono"></div>
+                                <div><label class="text-xs text-slate-400 block mb-2">وقت النهاية المستهدف</label><input type="time" id="endTime" class="glass-input w-full px-4 py-3 rounded-xl text-center font-mono"></div>
+                            </div>
+                        </div>
+                        <div id="editFields" class="hidden space-y-5">
+                            <div class="grid grid-cols-2 gap-4">
+                                <div><label class="text-xs text-slate-400 block mb-2">بداية جديدة</label><input type="time" id="editStartTime" class="glass-input w-full px-4 py-3 rounded-xl text-center font-mono"></div>
+                                <div><label class="text-xs text-slate-400 block mb-2">نهاية جديدة</label><input type="time" id="editEndTime" class="glass-input w-full px-4 py-3 rounded-xl text-center font-mono"></div>
+                            </div>
+                            <div><label class="text-xs text-slate-400 block mb-2">ملاحظة</label><textarea id="editReason" class="glass-input w-full px-4 py-3 rounded-xl h-24 resize-none text-sm"></textarea></div>
+                        </div>
+                        <div id="deleteFields" class="hidden space-y-5">
+                            <div class="p-4 bg-red-500/10 border border-red-500/20 rounded-xl text-red-300 text-sm">سيتم حذف السجلات المرتبطة بهذا الشيفت.</div>
+                            <div><label class="text-xs text-slate-400 block mb-2">السبب</label><textarea id="deleteReason" class="glass-input w-full px-4 py-3 rounded-xl h-24 resize-none text-sm"></textarea></div>
+                        </div>
+                        <button type="submit" id="submitBtn" class="w-full mt-8 py-3 rounded-xl font-bold text-white bg-indigo-600 hover:bg-indigo-500 transition shadow-lg shadow-indigo-500/20 flex items-center justify-center gap-2">
+                            <span id="btnText">تنفيذ</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="fixed bottom-8 left-1/2 transform -translate-x-1/2 bg-slate-900 border border-green-500/30 px-6 py-3 rounded-xl flex items-center gap-3 shadow-2xl translate-y-32 opacity-0 transition-all duration-500 z-50">
+        <i data-lucide="check-circle" class="w-5 h-5 text-green-500"></i>
+        <p id="toastMessage" class="text-sm font-bold text-white">تم بنجاح</p>
+    </div>
+
+    <script>
+        lucide.createIcons();
+        let shifts = {{ shifts_json | safe }}; 
+        let timerInterval = null;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            renderShifts();
+            
+            // إعداد القيم الافتراضية
+            const now = new Date();
+            const timeString = now.toTimeString().slice(0, 5);
+            if(document.getElementById('startTime')) document.getElementById('startTime').value = timeString;
+            
+            const later = new Date(now.getTime() + 2 * 60 * 60 * 1000); // ساعتين افتراضياً
+            if(document.getElementById('endTime')) document.getElementById('endTime').value = later.toTimeString().slice(0, 5);
+            
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = setInterval(updateLiveTimers, 1000);
+            updateLiveTimers();
+        });
+
+        function renderShifts() {
+            const container = document.getElementById('shiftsContainer');
+            const emptyState = document.getElementById('emptyState');
+            container.innerHTML = '';
+
+            if (!shifts || shifts.length === 0) {
+                emptyState.classList.remove('hidden'); emptyState.classList.add('flex'); return;
+            } else {
+                emptyState.classList.add('hidden'); emptyState.classList.remove('flex');
+            }
+
+            shifts.forEach((shift, index) => {
+                const statusInfo = calculateSequentialStatus(shift);
+                const card = document.createElement('div');
+                card.className = `shift-card-new rounded-[24px] p-6 w-full animate-slide-up relative overflow-hidden group`;
+                card.style.animationDelay = `${index * 100}ms`;
+
+                // عرض العداد الحي للمدة المقضية الكلية
+                let timerDisplay = '';
+                // نعرض العداد دائماً لنرى كم أنجزنا
+                timerDisplay = `
+                <div class="mt-3 flex justify-center gap-2 items-center">
+                    <span class="text-xs text-slate-500 font-bold uppercase">المنجز</span>
+                    <span id="live-timer-${shift.id}" class="font-mono text-xl font-bold ${shift.is_paused ? 'text-yellow-500' : (shift.is_active ? 'text-green-400' : 'text-slate-300')} bg-black/40 px-4 py-1 rounded-lg border border-white/5 shadow-inner tracking-widest">
+                        00:00:00
+                    </span>
+                    <span class="text-xs text-slate-500 font-bold uppercase">من أصل ${statusInfo.targetDurationFormatted}</span>
+                </div>`;
+
+                let innerHTML = `
+                <div class="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-white/10 to-transparent"></div>
+                <div class="flex flex-col md:flex-row items-center justify-between gap-6 relative z-10">
+                    
+                    <!-- معلومات الشيفت -->
+                    <div class="flex flex-col items-center gap-3 order-1 md:order-1 min-w-[120px]">
+                        <div class="relative">
+                            <div class="w-20 h-20 bg-black rounded-2xl border border-slate-700 flex items-center justify-center shadow-lg overflow-hidden">
+                                 {% if user.avatar %}
+                                    <img src="https://cdn.discordapp.com/avatars/{{ user.id }}/{{ user.avatar }}.png?size=128" alt="${shift.name}" class="w-full h-full object-cover">
+                                 {% else %}
+                                    <span class="text-3xl font-bold text-white">${shift.name.charAt(0)}</span>
+                                 {% endif %}
+                            </div>
+                            ${statusInfo.iconBadge}
+                        </div>
+                        <h3 class="text-xl font-bold text-white tracking-wide">${shift.name}</h3>
+                        <span class="text-xs text-slate-500 font-mono">${shift.date}</span>
+                    </div>
+
+                    <!-- صندوق الوقت والتقدم -->
+                    <div class="flex-1 w-full order-2 md:order-2">
+                        <div class="time-box-black p-6 md:p-8 flex flex-col justify-center gap-4 relative overflow-hidden">
+                            
+                            <div class="flex items-center justify-between w-full px-4 md:px-10 opacity-70">
+                                <div class="text-center">
+                                    <span class="text-slate-500 text-[10px] font-bold block">نهاية الهدف</span>
+                                    <span class="text-xl font-bold font-mono text-slate-300">${formatTime(shift.end)}</span>
+                                </div>
+                                <div class="h-[1px] flex-1 bg-white/10 mx-4"></div>
+                                <div class="text-center">
+                                    <span class="text-slate-500 text-[10px] font-bold block">بداية الهدف</span>
+                                    <span class="text-xl font-bold font-mono text-slate-300">${formatTime(shift.start)}</span>
+                                </div>
+                            </div>
+                            
+                            ${timerDisplay}
+
+                            <!-- شريط التقدم التراكمي -->
+                            <div class="relative mt-2">
+                                <div class="flex justify-between text-[10px] text-slate-400 mb-1 px-1">
+                                    <span>0%</span>
+                                    <span>${statusInfo.progress.toFixed(0)}% مكتمل</span>
+                                    <span>100%</span>
+                                </div>
+                                <div class="w-full h-3 bg-slate-800 rounded-full relative overflow-hidden shadow-inner">
+                                    <div id="progress-bar-${shift.id}" class="absolute top-0 right-0 h-full rounded-full transition-all duration-1000 ${statusInfo.barColor}" style="width: ${statusInfo.progress}%"></div>
+                                </div>
+                            </div>
+                            
+                            <div class="flex justify-center mt-1">
+                                <span class="text-[10px] ${statusInfo.textColor} font-bold bg-black/50 px-3 py-1 rounded-full border border-white/5 flex items-center gap-2">
+                                    ${statusInfo.text}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- الأزرار -->
+                    <div class="flex flex-row md:flex-col gap-3 w-full md:w-auto order-3 md:order-3 justify-center md:justify-end">
+                        <button onclick="openModal('edit', ${shift.id})" class="w-full md:w-32 py-3 rounded-xl border border-blue-500/20 bg-blue-500/5 hover:bg-blue-500/10 text-blue-400 transition text-sm font-bold flex items-center justify-center gap-2 group/btn">
+                            <i data-lucide="edit-3" class="w-4 h-4 group-hover/btn:rotate-12 transition-transform"></i> تعديل
+                        </button>
+                        <button onclick="openModal('delete', ${shift.id})" class="w-full md:w-32 py-3 rounded-xl border border-red-500/20 bg-red-500/5 hover:bg-red-500/10 text-red-400 transition text-sm font-bold flex items-center justify-center gap-2 group/btn">
+                            <i data-lucide="trash-2" class="w-4 h-4 group-hover/btn:rotate-12 transition-transform"></i> حذف
+                        </button>
+                    </div>
+                </div>`;
+                card.innerHTML = innerHTML;
+                container.appendChild(card);
+            });
+            lucide.createIcons();
+        }
+
+        // ===============================================
+        //  وظيفة تحديث العدادات الحية (المنطق التراكمي)
+        // ===============================================
+        function updateLiveTimers() {
+            shifts.forEach(shift => {
+                const timerEl = document.getElementById(`live-timer-${shift.id}`);
+                const progressEl = document.getElementById(`progress-bar-${shift.id}`);
+                
+                if (!timerEl) return;
+
+                // 1. حساب الثواني المتراكمة (من القاعدة)
+                let currentTotalSeconds = shift.shift_seconds || 0;
+
+                // 2. إذا كان نشطاً، نضيف الثواني منذ آخر بداية حتى الآن
+                if (shift.is_active && !shift.is_paused && shift.shift_start_time) {
+                    const now = new Date();
+                    const start = new Date(shift.shift_start_time);
+                    const diff = Math.floor((now - start) / 1000);
+                    if (diff > 0) currentTotalSeconds += diff;
+                }
+
+                // 3. عرض الوقت المنجز
+                const h = Math.floor(currentTotalSeconds / 3600).toString().padStart(2, '0');
+                const m = Math.floor((currentTotalSeconds % 3600) / 60).toString().padStart(2, '0');
+                const s = Math.floor(currentTotalSeconds % 60).toString().padStart(2, '0');
+                timerEl.innerText = `${h}:${m}:${s}`;
+
+                // 4. تحديث شريط التقدم حياً
+                const targetSeconds = getTargetDurationSeconds(shift.start, shift.end);
+                let percent = (currentTotalSeconds / targetSeconds) * 100;
+                if (percent > 100) percent = 100;
+                
+                if (progressEl) {
+                    progressEl.style.width = `${percent}%`;
+                }
+            });
+        }
+
+        // حساب مدة الهدف بالثواني
+        function getTargetDurationSeconds(start, end) {
+            const [sH, sM] = start.split(':').map(Number);
+            const [eH, eM] = end.split(':').map(Number);
+            let sMin = sH * 60 + sM;
+            let eMin = eH * 60 + eM;
+            if (eMin < sMin) eMin += 24 * 60; // عبر منتصف الليل
+            return (eMin - sMin) * 60;
+        }
+
+        // ===============================================
+        //  منطق الحالة المتسلسل (Sequential Logic)
+        // ===============================================
+        function calculateSequentialStatus(shift) {
+            // 1. حساب الهدف
+            const targetSeconds = getTargetDurationSeconds(shift.start, shift.end);
+            const targetHours = Math.floor(targetSeconds / 3600);
+            const targetMinsRemainder = Math.floor((targetSeconds % 3600) / 60);
+            const targetFormatted = `${targetHours}س ${targetMinsRemainder}د`;
+
+            // 2. حساب المنجز الحالي (static logic for initial render)
+            let doneSeconds = shift.shift_seconds || 0;
+            // (ملاحظة: العداد الحي سيحدث هذا، لكن نحتاج قيمة مبدئية)
+            if (shift.is_active && !shift.is_paused && shift.shift_start_time) {
+                 const now = new Date();
+                 const start = new Date(shift.shift_start_time);
+                 const diff = Math.floor((now - start) / 1000);
+                 if (diff > 0) doneSeconds += diff;
+            }
+
+            // 3. النسبة المئوية
+            let percent = (doneSeconds / targetSeconds) * 100;
+            if (percent > 100) percent = 100;
+
+            // 4. تحديد الحالة والنصوص
+            let statusObj = {
+                progress: percent,
+                targetDurationFormatted: targetFormatted
+            };
+
+            const remainingSeconds = targetSeconds - doneSeconds;
+            const rH = Math.floor(Math.abs(remainingSeconds) / 3600);
+            const rM = Math.floor((Math.abs(remainingSeconds) % 3600) / 60);
+
+            if (percent >= 100) {
+                // مكتمل
+                statusObj.barColor = 'bg-emerald-500 shadow-[0_0_15px_rgba(16,185,129,0.5)]';
+                statusObj.text = `<i data-lucide="check-circle" class="w-3 h-3"></i> اكتمل الهدف (${targetFormatted})`;
+                statusObj.textColor = 'text-emerald-400';
+                statusObj.iconBadge = `<div class="absolute -top-1 -right-1 w-5 h-5 bg-emerald-500 rounded-full border-2 border-slate-900 flex items-center justify-center text-slate-900"><i data-lucide="check" class="w-3 h-3 font-bold"></i></div>`;
+            } else if (shift.is_active) {
+                if (shift.is_paused) {
+                    // متوقف مؤقتاً
+                    statusObj.barColor = 'bg-yellow-500/80 border-b-2 border-yellow-500 border-dashed';
+                    statusObj.text = `متوقف - متبقي ${rH}س ${rM}د`;
+                    statusObj.textColor = 'text-yellow-500';
+                    statusObj.iconBadge = `<div class="absolute -top-1 -right-1 w-4 h-4 bg-yellow-500 rounded-full border-2 border-slate-900 animate-pulse"></div>`;
+                } else {
+                    // جاري العمل
+                    statusObj.barColor = 'bg-blue-500 glow-line-green animate-pulse'; // أزرق لأنه يعمل على هدف
+                    statusObj.text = `<i data-lucide="loader-2" class="w-3 h-3 animate-spin"></i> جاري الإكمال - متبقي ${rH}س ${rM}د`;
+                    statusObj.textColor = 'text-blue-400';
+                    statusObj.iconBadge = `<div class="absolute -top-1 -right-1 w-4 h-4 bg-blue-500 rounded-full border-2 border-slate-900 animate-pulse"></div>`;
+                }
+            } else {
+                // غير نشط وغير مكتمل
+                statusObj.barColor = 'bg-slate-600';
+                statusObj.text = `في الانتظار - عليك إكمال ${rH}س ${rM}د`;
+                statusObj.textColor = 'text-slate-400';
+                statusObj.iconBadge = `<div class="absolute -top-1 -right-1 w-4 h-4 bg-slate-600 rounded-full border-2 border-slate-900"></div>`;
+            }
+
+            return statusObj;
+        }
+
+        function formatTime(timeStr) {
+            if (!timeStr) return "--:--";
+            const [hours, minutes] = timeStr.split(':');
+            let h = parseInt(hours);
+            const ampm = h >= 12 ? 'م' : 'ص';
+            h = h % 12; h = h ? h : 12;
+            return `${h}:${minutes.toString().padStart(2, '0')} ${ampm}`;
+        }
+
+        function openModal(type, id = null) {
+            const modal = document.getElementById('mainModal');
+            const backdrop = document.getElementById('modalBackdrop');
+            const content = document.getElementById('modalContent');
+            const title = document.getElementById('modalTitle');
+            const submitBtn = document.getElementById('submitBtn');
+            const actionType = document.getElementById('actionType');
+            const targetId = document.getElementById('targetId');
+
+            ['createFields', 'editFields', 'deleteFields'].forEach(f => document.getElementById(f).classList.add('hidden'));
+            ['adminName','startTime','endTime','editReason','deleteReason'].forEach(i => { const el = document.getElementById(i); if(el) el.required = false; });
+
+            actionType.value = type;
+            if(id) targetId.value = id;
+
+            if (type === 'create') {
+                title.innerText = 'إضافة شيفت مستهدف';
+                document.getElementById('createFields').classList.remove('hidden');
+                document.getElementById('adminName').required = true;
+                document.getElementById('startTime').required = true;
+                document.getElementById('endTime').required = true;
+                document.getElementById('btnText').innerText = 'حفظ الهدف';
+                submitBtn.className = "w-full mt-8 py-3 rounded-xl font-bold text-white bg-indigo-600 hover:bg-indigo-500 transition shadow-lg shadow-indigo-500/20";
+            } else if (type === 'edit') {
+                const shift = shifts.find(s => s.id === id);
+                title.innerText = 'تعديل شيفت';
+                document.getElementById('editFields').classList.remove('hidden');
+                document.getElementById('editReason').required = true;
+                document.getElementById('editStartTime').value = shift.start;
+                document.getElementById('editEndTime').value = shift.end;
+                document.getElementById('btnText').innerText = 'تعديل';
+                submitBtn.className = "w-full mt-8 py-3 rounded-xl font-bold text-white bg-blue-600 hover:bg-blue-500 transition shadow-lg shadow-blue-500/20";
+            } else if (type === 'delete') {
+                title.innerText = 'حذف شيفت';
+                document.getElementById('deleteFields').classList.remove('hidden');
+                document.getElementById('deleteReason').required = true;
+                document.getElementById('btnText').innerText = 'حذف نهائي';
+                submitBtn.className = "w-full mt-8 py-3 rounded-xl font-bold text-white bg-red-600 hover:bg-red-500 transition shadow-lg shadow-red-500/20";
+            }
+            modal.classList.remove('hidden');
+            setTimeout(() => { backdrop.classList.remove('opacity-0'); content.classList.remove('scale-95', 'opacity-0'); content.classList.add('scale-100', 'opacity-100'); }, 10);
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('mainModal');
+            const backdrop = document.getElementById('modalBackdrop');
+            const content = document.getElementById('modalContent');
+            backdrop.classList.add('opacity-0'); content.classList.remove('scale-100', 'opacity-100'); content.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => { modal.classList.add('hidden'); document.getElementById('actionForm').reset(); }, 300);
+        }
+
+        async function handleFormSubmit(e) {
+            e.preventDefault();
+            const type = document.getElementById('actionType').value;
+            const btn = document.getElementById('submitBtn');
+            const originalContent = btn.innerHTML;
+            btn.innerHTML = `جاري الاتصال...`; btn.disabled = true;
+
+            try {
+                let response;
+                if (type === 'create') {
+                    const start = document.getElementById('startTime').value;
+                    const end = document.getElementById('endTime').value;
+                    response = await fetch('/api/add_shift', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ start: start, end: end }) });
+                } else if (type === 'edit') {
+                    const id = parseInt(document.getElementById('targetId').value);
+                    const newStart = document.getElementById('editStartTime').value;
+                    const newEnd = document.getElementById('editEndTime').value;
+                    response = await fetch(`/api/shift/${id}`, { method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ start: newStart, end: newEnd, status: 'معدل' }) });
+                } else if (type === 'delete') {
+                    const id = parseInt(document.getElementById('targetId').value);
+                    response = await fetch(`/api/shift/${id}`, { method: 'DELETE' });
+                }
+                if (response.ok) {
+                    showToast(); setTimeout(() => { window.location.reload(); }, 1000);
+                } else {
+                    const err = await response.json(); alert("خطأ: " + (err.detail || "غير معروف")); btn.innerHTML = originalContent; btn.disabled = false;
+                }
+            } catch (error) { console.error(error); alert("فشل الاتصال"); btn.innerHTML = originalContent; btn.disabled = false; }
+        }
+
+        function showToast() {
+            const toast = document.getElementById('toast');
+            toast.classList.remove('translate-y-32', 'opacity-0');
+            setTimeout(() => { toast.classList.add('translate-y-32', 'opacity-0'); }, 3000);
+        }
+
+        setInterval(() => { renderShifts(); }, 60000);
+    </script>
+</body>
+</html>

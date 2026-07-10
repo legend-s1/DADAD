@@ -1,0 +1,61 @@
+<!doctype html>
+{% extends "base.html" %}
+{% block title %}الإعدادات{% endblock %}
+{% block content %}
+<div style="max-width: 600px; margin: 2rem auto;">
+    <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 1.5rem; border-radius: 0.5rem; color: white; margin-bottom: 1.5rem;">
+        <h1 style="margin: 0;">⚙️ الإعدادات</h1>
+    </div>
+
+    <!-- بيانات المستخدم -->
+    <div class="card" style="margin-bottom: 1.5rem;">
+        <h2 style="margin-top: 0;">👤 بيانات الحساب</h2>
+        <div style="text-align:center; margin-bottom: 1rem;">
+            <img src="{{ user|avatar(128) }}" alt="avatar" style="border-radius:50%;width:128px;height:128px; border: 3px solid #667eea;">
+        </div>
+        <table style="width:100%;">
+            <tr><th style="text-align:right">الاسم</th><td>{{ user.global_name or user.username }}</td></tr>
+            <tr><th style="text-align:right">اسم المستخدم</th><td>{{ user.username }}#{{ "%04d"|format(user.discriminator|int) }}</td></tr>
+            <tr><th style="text-align:right">المعرف</th><td>{{ user.id }}</td></tr>
+        </table>
+    </div>
+
+    <!-- التنبيهات -->
+    <div class="card" style="margin-bottom: 1.5rem;">
+        <h2 style="margin-top: 0;">🔔 التنبيهات</h2>
+        <div style="margin-bottom: 1rem;">
+            <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                <input type="checkbox" checked>
+                إخطارات تسجيل الدخول
+            </label>
+        </div>
+        <div style="margin-bottom: 1rem;">
+            <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                <input type="checkbox" checked>
+                إخطارات الشفتات الجديدة
+            </label>
+        </div>
+        <div>
+            <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                <input type="checkbox" checked>
+                إخطارات البريد الإلكتروني
+            </label>
+        </div>
+    </div>
+
+    <!-- الأمان -->
+    <div class="card" style="margin-bottom: 1.5rem;">
+        <h2 style="margin-top: 0;">🔐 الأمان</h2>
+        <table style="width:100%;">
+            <tr><th style="text-align:right">آخر تسجيل دخول</th><td>منذ لحظات قليلة</td></tr>
+            <tr><th style="text-align:right">جلساتك النشطة</th><td>1 جلسة</td></tr>
+        </table>
+    </div>
+
+    <!-- الأزرار -->
+    <div style="display: flex; gap: 1rem; margin-top: 2rem;">
+        <a href="/" class="primary-btn" style="flex: 1; text-align: center;">← العودة للرئيسية</a>
+        <a href="/logout" class="primary-btn" style="flex: 1; text-align: center; background: #c0392b;">🚪 تسجيل الخروج</a>
+    </div>
+</div>
+{% endblock %}

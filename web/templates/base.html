@@ -32,8 +32,7 @@
         <h2 class="logo"><i class="fa-solid fa-clock"></i> LEGEND-Shift</h2>
         <nav>
             <ul>
-                <li><a href="/" class="{% if request.url.path=='/' %}active{% endif %}"><i class="fa-solid fa-table-list"></i> جدول الشِّفتات</a></li>
-                <li><a href="/add-shift"><i class="fa-solid fa-plus"></i> إضافة شِفت</a></li>
+                <li><a href="/" class="{% if request.url.path=='/' %}active{% endif %}"><i class="fa-solid fa-table-list"></i> جدول الشِّفتات</a></li>                <li><a href="/shift-control"><i class="fa-solid fa-stopwatch"></i> التحكم بالشفت</a></li>                <li><a href="/add-shift"><i class="fa-solid fa-plus"></i> إضافة شِفت</a></li>
                 <li><a href="/my-shifts" class="{% if request.url.path=='/my-shifts' %}active{% endif %}"><i class="fa-solid fa-user-clock"></i> شيفتي</a></li>
                 <li><a href="/admins"><i class="fa-solid fa-users-gear"></i> إدارة الإداريّين</a></li>
                 <li><a href="/reports"><i class="fa-solid fa-file-lines"></i> التقارير</a></li>
